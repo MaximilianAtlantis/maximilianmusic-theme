@@ -81,10 +81,10 @@
 	function keep(k) { PK = k; try { localStorage.setItem(KP, k); } catch (e) {} }
 	function has(b, k) { return !!b.dataset[k === 'yt' ? 'id' : k]; }
 	function place() { var v; try { v = localStorage.getItem(KP); } catch (e) {} v = v || PK; return v === 'rt' || v === 'yt' || v === 'vk' ? v : document.documentElement.lang === 'en' ? 'yt' : 'rt'; }
-	function placeOf(b) { var k = place(); return has(b, k) ? k : ['rt', 'vk', 'yt'].filter(function (x) { return has(b, x); })[0]; }
+	function placeOf(b) { var k = place(); return has(b, k) ? k : ['rt', 'vk', 'mp4', 'yt'].filter(function (x) { return has(b, x); })[0]; }
 	function films(k) {
 		var g = $('.places'); if (k) keep(k); if (!g) return; k = place(); $$('[data-place]', g).forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.place === k); });
-		$$('.films').forEach(function (s) { var n = 0; $$('.film', s).forEach(function (f) { var ok = has($('.yt', f), k); f.hidden = !ok; if (ok) n++; }); s.hidden = !n; });
+		$$('.films').forEach(function (s) { var n = 0; $$('.film', s).forEach(function (f) { var y = $('.yt', f), ok = has(y, k) || has(y, 'mp4'); f.hidden = !ok; if (ok) n++; }); s.hidden = !n; });
 	}
 	function byHash() { films(PL[location.hash.slice(1)]); }
 	document.addEventListener('click', function (e) {
@@ -95,9 +95,10 @@
 	var cin = null;
 	function shut() { if (!cin) return; var c = cin; cin = null; if (c.f._m) removeEventListener('message', c.f._m); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); c.o.remove(); document.documentElement.classList.remove('film'); if (c.b.isConnected) c.b.focus(); }
 	function cinema(b) {
-		if (cin) return; audio.pause(); var o = document.createElement('div'), f = document.createElement('iframe'), x = document.createElement('button'), en = document.documentElement.lang === 'en', pl = placeOf(b), rt = b.dataset.rt, vk = (b.dataset.vk || '').split('_');
+		if (cin) return; audio.pause(); var pl = placeOf(b), o = document.createElement('div'), f = document.createElement(pl === 'mp4' ? 'video' : 'iframe'), x = document.createElement('button'), en = document.documentElement.lang === 'en', rt = b.dataset.rt, vk = (b.dataset.vk || '').split('_');
 		o.className = 'cinema'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', b.getAttribute('aria-label') || ''); x.type = 'button'; x.className = 'shut'; x.setAttribute('aria-label', en ? 'Close video' : 'Закрыть видео'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#FFE7A0" stroke-width="2.600" stroke-linecap="round"/></svg>'; x.onclick = shut;
-		f.src = pl === 'rt' ? 'https://rutube.ru/play/embed/' + rt + '/?autoplay=1' : pl === 'vk' ? 'https://vkvideo.ru/video_ext.php?oid=' + vk[0] + '&id=' + vk[1] + '&hd=2&autoplay=1' : 'https://www.youtube.com/embed/' + b.dataset.id + '?autoplay=1&rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label') || '';
+		if (pl === 'mp4') { f.controls = f.autoplay = f.playsInline = true; }
+		f.src = pl === 'mp4' ? b.dataset.mp4 : pl === 'rt' ? 'https://rutube.ru/play/embed/' + rt + '/?autoplay=1' : pl === 'vk' ? 'https://vkvideo.ru/video_ext.php?oid=' + vk[0] + '&id=' + vk[1] + '&hd=2&autoplay=1' : 'https://www.youtube.com/embed/' + b.dataset.id + '?autoplay=1&rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label') || '';
 		if (pl === 'rt') { /* Рутюб: «играть» просим, когда плеер готов, и повторяем, пока не заиграет */
 			var tr = 0, ok = false, ask = function () { if (!ok && tr++ < 8 && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); };
 			f._m = function (e) { if (e.source !== f.contentWindow) return; var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; } if (!d) return; if (d.type === 'player:changeState' && d.data && (d.data.isPlaying || d.data.state === 'playing')) ok = true; else if (d.type === 'player:canPlay') { ask(); setTimeout(ask, 700); setTimeout(ask, 2000); } };

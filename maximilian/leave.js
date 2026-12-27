@@ -69,3 +69,21 @@
 		try { rain(leave); } catch (x) { leave(); } setTimeout(leave, 4500);
 	});
 })();
+
+/* маленькая вспышка золотых звёзд там, где нажали */
+(function () {
+	if (matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body.animate) return;
+	function spark(x, y) {
+		if (document.querySelectorAll('.spark').length > 5) return;
+		var b = document.createElement('div'), n = 11, t = Math.random() * 6.28; b.className = 'spark'; b.setAttribute('aria-hidden', 'true'); b.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+		function add(c, s, dx, dy, r, ms, k) {
+			var i = document.createElement('i'), h = -s / 2; i.className = c; i.style.width = i.style.height = s + 'px'; b.appendChild(i);
+			i.animate([{ transform: 'translate(' + h + 'px,' + h + 'px) scale(.2) rotate(0deg)', opacity: 1 }, { transform: 'translate(' + (h + dx * .8) + 'px,' + (h + dy * .8) + 'px) scale(1) rotate(' + r * .6 + 'deg)', opacity: 1, offset: k }, { transform: 'translate(' + (h + dx) + 'px,' + (h + dy + (dx || dy ? 14 : 0)) + 'px) scale(0) rotate(' + r + 'deg)', opacity: 0 }], { duration: ms, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+		}
+		add('glow', 84, 0, 0, 0, 420, .3); add('', 46, 0, 0, 60, 520, .35);
+		for (var j = 0; j < n; j++) { var a = t + j * 6.283 / n + (Math.random() - .5) * .4, d = 34 + Math.random() * 46; add('', 10 + Math.random() * 15, Math.cos(a) * d, Math.sin(a) * d, (Math.random() - .5) * 240, 560 + Math.random() * 380, .45); }
+		document.body.appendChild(b); setTimeout(function () { b.remove(); }, 1000);
+	}
+	addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') spark(e.clientX, e.clientY); }, true);
+	addEventListener('click', function (e) { if (e.detail && e.pointerType && e.pointerType !== 'mouse') spark(e.clientX, e.clientY); }, true);
+})();

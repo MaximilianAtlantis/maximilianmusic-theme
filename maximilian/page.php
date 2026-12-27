@@ -11,7 +11,7 @@ if (isset($all[$id])) :
 <?php echo mm_shop($a['shop']); ?></div>
 <div class="txt"><?php $dp = $a['demo'] && isset($_GET['demo']) ? get_page_by_path('music-demo') : null; ?><a href="<?php echo esc_url(get_permalink($dp ? $dp : wp_get_post_parent_id($id))); ?>" class="back"><?php echo $dp ? mm_t('Все демо', 'All demos') : mm_t('Все альбомы', 'All albums'); ?></a>
 <h1 class="olde"><?php echo esc_html($a['name']); ?></h1>
-<p class="meta"><span class="g3"><?php echo esc_html($a['year'] . ', ' . mm_t('треков: ', 'tracks: ') . count($a['tracks'])); ?></span></p>
+<p class="meta"><span class="g3"><?php echo esc_html($a['year'] . ', ' . mm_genre($a['n']) . ', ' . mm_t('треков: ', 'tracks: ') . count($a['tracks'])); ?></span></p>
 <?php if ($a['text']) echo wpautop(esc_html($a['text'])); ?>
 <?php if ($a['demo']) : ?><div class="mode" role="group" aria-label="<?php echo mm_t('Что слушать', 'What to play'); ?>"><button type="button" data-mode="src" aria-pressed="<?php echo isset($_GET['demo']) ? 'false' : 'true'; ?>"><span class="g3"><?php echo mm_t('Полные треки', 'Full tracks'); ?></span></button><button type="button" data-mode="demo" aria-pressed="<?php echo isset($_GET['demo']) ? 'true' : 'false'; ?>"><span class="g3"><?php echo mm_t('Демо', 'Demo'); ?></span></button></div><?php endif; ?>
 <?php echo mm_tracklist($a['tracks'], $a + array('album' => $a['name'])); ?></div>

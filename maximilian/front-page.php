@@ -8,7 +8,7 @@
 <section class="wrap sec"><div class="split">
 <div class="pic"><a href="<?php echo esc_url($new['url']); ?>"><?php echo mm_cover($new); ?></a><?php echo mm_shop($new['shop']); ?></div>
 <div class="txt"><h2 class="olde"><?php echo esc_html($new['name']); ?></h2>
-<p class="meta"><span class="g3"><?php echo esc_html($new['year'] . ', ' . mm_t('треков: ', 'tracks: ') . count($new['tracks'])); ?></span></p>
+<p class="meta"><span class="g3"><?php echo esc_html($new['year'] . ', ' . mm_genre($new['n']) . ', ' . mm_t('треков: ', 'tracks: ') . count($new['tracks'])); ?></span></p>
 <?php echo mm_tracklist($new['tracks'], array('album' => $new['name'], 'cover' => $new['cover'], 'url' => $new['url'])); ?></div>
 </div></section>
 <?php endif; $v = preg_split('~\s+~', trim(mm_opt('videos')), -1, PREG_SPLIT_NO_EMPTY); if ($v) : ?>

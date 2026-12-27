@@ -1,7 +1,7 @@
 /*
 Theme Name: Maximilian
 Description: Чистая тема сайта Maximilian Music: альбомы, плеер, видео, гостевая.
-Version: 1.35.1
+Version: 1.36.0
 Requires at least: 6.4
 Requires PHP: 7.4
 Text Domain: maximilian
@@ -298,7 +298,7 @@ html[lang=ru] .mode [data-tone=piano] .g3:first-letter,html[lang=ru] .mode [data
 /* уход на другой сайт */
 .leave{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;z-index:2147483000;pointer-events:none;display:block}
 /* видео на весь экран */
-.cinema{position:fixed;inset:0;z-index:2147482000;background:#000}.cinema iframe{position:absolute;inset:0;width:100%;height:100%;border:0}html.film{overflow:hidden}
+.cinema{position:fixed;inset:0;z-index:2147482000;background:#000}.cinema iframe,.cinema video{position:absolute;inset:0;width:100%;height:100%;border:0}html.film{overflow:hidden}
 .cinema .shut{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;width:52px;height:52px;padding:12px;border:2px solid #E9B84C;border-radius:50%;background:rgba(6,10,43,.82);cursor:pointer;opacity:.75}.cinema .shut:hover,.cinema .shut:focus-visible{opacity:1;box-shadow:0 0 18px rgba(255,196,84,.8)}
 /* ---------- видео: Рутюб, YouTube, ВК Видео ---------- */
 .pi{flex:none;display:inline-grid;place-items:center;width:1.32em;height:1.32em;border-radius:50%;border:2px solid #E9B84C;background:radial-gradient(circle at 35% 28%,var(--c1),var(--c2));color:#fff;font-style:normal}.pi svg{width:62%;height:62%;display:block}.pi.ytb{--c1:#ff4b3e;--c2:#8d0a0a}.pi.rt{--c1:#33406e;--c2:#0a1030}.pi.vkv{--c1:#c04bff;--c2:#2b2fd0}
@@ -309,3 +309,11 @@ html[lang=ru] .mode [data-tone=piano] .g3:first-letter,html[lang=ru] .mode [data
 .top{z-index:20}.menu .sub{list-style:none;margin:0;padding:0}
 @media(min-width:861px){.menu li{position:relative}.menu .sub{position:absolute;z-index:30;top:100%;left:50%;width:max(100%,232px);padding-top:10px;opacity:0;visibility:hidden;transform:translate(-50%,-8px);transition:opacity .2s,transform .2s,visibility .2s}.menu li:hover>.sub,.menu li:focus-within>.sub{opacity:1;visibility:visible;transform:translate(-50%,0)}.menu .sub li{margin:0 0 8px}.menu .sub a{display:flex;align-items:center;justify-content:flex-start;gap:12px;height:60px;padding:0 16px;font-size:28px;letter-spacing:.06em!important;box-shadow:0 0 0 1px #3d2303,0 8px 24px rgba(0,2,20,.85)}}
 @media(max-width:860px){/* на телефоне те же кнопки стоят сверху на самой странице */.menu .sub{display:none}.places{display:grid;grid-template-columns:1fr;gap:10px}.places button{width:100%;min-height:62px;justify-content:center;font-size:29px}}
+/* ---------- кнопки сами переливаются золотом ---------- */
+.btn,.menu a,.mode button,.lang a,.burger{overflow:hidden;overflow:clip;overflow-clip-margin:border-box}.lang a,.burger{position:relative}
+.btn:after,.menu a:after,.mode button:after,.lang a:after,.burger:after,.btn:hover:after,.menu a:hover:after{content:"";position:absolute;inset:-6px;left:-6px;width:auto;pointer-events:none;background:linear-gradient(105deg,transparent 32%,rgba(255,176,44,.16) 40%,rgba(255,196,64,.60) 46.5%,rgba(255,232,150,.88) 50%,rgba(255,196,64,.60) 53.5%,rgba(255,176,44,.16) 60%,transparent 68%);transform:translateX(-120%);transition:none;animation:goldrun 6s ease-in-out var(--d,0s) infinite}
+@keyframes goldrun{0%{transform:translateX(-120%)}30%,100%{transform:translateX(120%)}}
+.menu li:nth-child(2),.mode button:nth-child(2){--d:.28s}.menu li:nth-child(3),.mode button:nth-child(3){--d:.56s}.menu li:nth-child(4),.mode button:nth-child(4){--d:.84s}.menu li:nth-child(5),.mode button:nth-child(5){--d:1.12s}.menu li:nth-child(6),.mode button:nth-child(n+6){--d:1.4s}.lang a{--d:1.9s}.lang a+a{--d:2.1s}.menu .sub li{--d:0s}.menu .sub li+li{--d:.28s}.menu .sub li+li+li{--d:.56s}.btn{--d:2.4s}
+/* вспышка звёзд при клике */
+.spark{position:fixed;z-index:2147481000;left:0;top:0;width:0;height:0;pointer-events:none}.spark i{position:absolute;left:0;top:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3CradialGradient id='g' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='50'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%23FFF0B8'/%3E%3Cstop offset='.6' stop-color='%23FFC340'/%3E%3Cstop offset='1' stop-color='%23E08A10'/%3E%3C/radialGradient%3E%3Cpath fill='url(%23g)' d='M0-50Q5-9 14-14 9-5 50 0 9 5 14 14 5 9 0 50-5 9-14 14-9 5-50 0-9-5-14-14-5-9 0-50Z'/%3E%3C/svg%3E") center/100% no-repeat;opacity:0;will-change:transform,opacity}.spark i.glow{background:radial-gradient(circle,rgba(255,240,190,.95),rgba(255,190,70,.45) 32%,transparent 68%)}
+@media(prefers-reduced-motion:reduce){.btn:after,.menu a:after,.mode button:after,.lang a:after,.burger:after{animation:none!important}}

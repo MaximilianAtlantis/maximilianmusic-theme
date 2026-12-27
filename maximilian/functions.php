@@ -70,6 +70,8 @@ function mm_tracks($html) {
 	}
 	return $out;
 }
+/* жанр: фэнтези-транс только у Quantum Touch (8) и Dao (6), остальные альбомы фэнтези */
+function mm_genre($n) { return in_array((int) $n, array(6, 8), true) ? mm_t('фэнтези-транс', 'fantasy trance') : mm_t('фэнтези-музыка', 'fantasy music'); }
 function mm_albums() {
 	static $a = null;
 	if ($a !== null) return $a;
@@ -159,7 +161,7 @@ add_action('wp_head', function () {
 	$a = $a[$id];
 	$t = array();
 	foreach ($a['tracks'] as $i => $x) $t[] = array('@type' => 'MusicRecording', 'position' => $i + 1, 'name' => $x['title']);
-	echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'MusicAlbum', 'name' => $a['name'], 'url' => $a['url'], 'image' => $a['cover'], 'datePublished' => $a['year'], 'numTracks' => count($t), 'byArtist' => array('@type' => 'MusicGroup', 'name' => 'Maximilian Atlantis', 'url' => home_url('/')), 'track' => $t), JSON_UNESCAPED_UNICODE) . "</script>\n";
+	echo '<script type="application/ld+json">' . wp_json_encode(array('@context' => 'https://schema.org', '@type' => 'MusicAlbum', 'name' => $a['name'], 'url' => $a['url'], 'image' => $a['cover'], 'datePublished' => $a['year'], 'genre' => mm_genre($a['n']), 'numTracks' => count($t), 'byArtist' => array('@type' => 'MusicGroup', 'name' => 'Maximilian Atlantis', 'url' => home_url('/')), 'track' => $t), JSON_UNESCAPED_UNICODE) . "</script>\n";
 });
 
 /* ---------- Русские названия разделов ---------- */
@@ -204,10 +206,6 @@ function mm_menu() {
 function mm_foot($c = '') { ?>
 <footer class="foot<?php echo $c; ?>"><div class="wrap">
 <span>© <?php echo esc_html(wp_date('Y')); ?> Maximilian Music</span>
-<nav aria-label="<?php echo mm_t('Ссылки', 'Links'); ?>">
-<?php foreach (array('birthday' => mm_t('День рождения', 'Birthday')) as $s => $l) if (($p = get_page_by_path($s)) && $p->post_status === 'publish') echo '<a href="' . esc_url(get_permalink($p)) . '">' . esc_html($l) . '</a>'; ?>
-<a href="https://vkvideo.ru/@maximilianmusic"><?php echo mm_t('VK Видео', 'VK Video'); ?></a>
-</nav>
 </div></footer>
 <?php }
 /* ---------- Значки в шапке ---------- */
