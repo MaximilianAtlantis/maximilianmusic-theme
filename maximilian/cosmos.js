@@ -47,7 +47,7 @@
 	}
 	D.addEventListener('click', function (e) {
 		if (calm || !D.body.classList.contains('home') || e.target.closest('a,button,input,textarea,select,summary,canvas,.card,.tracks,.deck,.top,form') || String(getSelection())) return;
-		nova(e.clientX, e.clientY); energy = Math.min(.6, energy + .3);
+		energy = Math.min(.6, energy + .12);
 	});
 	function draw(dt, now) {
 		g.clearRect(0, 0, W, H);
