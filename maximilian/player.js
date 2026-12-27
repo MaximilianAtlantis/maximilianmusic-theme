@@ -128,7 +128,7 @@
 	}
 	fit(); document.addEventListener('mm:page', fit); addEventListener('resize', fit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
 	/* анализ звука для космоса; на телефонах не включаем, чтобы музыка не прерывалась при блокировке экрана */
-	MM.audio = audio; window.MM = MM;
+	MM.audio = audio; window.MM = MM; MM.track = function () { return q[cur]; };
 	function wire() {
 		if (MM.ctx) { if (MM.ctx.state === 'suspended') MM.ctx.resume(); return; }
 		var ph = matchMedia('(pointer: coarse)').matches; if (!window.AudioContext || (ph && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent))) return; /* на телефоне слушаем только беззвучную копию: сама музыка не прервётся при блокировке экрана */
@@ -142,6 +142,7 @@
 	}
 	function ghost() {
 		var a = MM.ghost; if (!a || !audio.src) return;
+		if (MM.score && MM.score() !== false) { a.pause(); return; } /* есть партитура: вторая копия трека не нужна */
 		if (a.src !== audio.src) { a.src = audio.src; MM.jump = 1; }
 		var want = audio.currentTime + (MM.lead || 1.6);
 		if (audio.paused || document.hidden || !document.querySelector('#deck:not(.off)') || want > audio.duration - .2) { a.pause(); return; }
@@ -162,7 +163,7 @@
 		if (cur >= 0 && q[cur].src === src(b)) return toggle();
 		var l = b.closest('.tracks'); q = list(l); go($$('.track', l).indexOf(b));
 	}
-	function list(l) { return $$('.track', l).map(function (x) { return { src: src(x), title: $('span', x).textContent, album: l.dataset.album, cover: l.dataset.cover, url: l.dataset.url, demo: l.dataset.mode === 'demo' }; }); }
+	function list(l) { return $$('.track', l).map(function (x) { return { src: src(x), title: $('span', x).textContent, album: l.dataset.album, cover: l.dataset.cover, url: l.dataset.url, demo: l.dataset.mode === 'demo', k: x.dataset.k ? x.dataset.k + (l.dataset.mode === 'demo' && x.dataset.demo ? 'd' : '') : '' }; }); }
 	/* после последнего трека играет следующий альбом, после последнего альбома снова первый; песни и демо идут по кругу */
 	var nx = null;
 	function ahead() { /* следующий альбом загружаем заранее, пока играет последний трек */

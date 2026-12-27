@@ -4,7 +4,8 @@
 	var $ = function (s, r) { return (r || D).querySelector(s); }, $$ = function (s, r) { return [].slice.call((r || D).querySelectorAll(s)); };
 	var cv = $('#sky'), g = cv && cv.getContext('2d'), neb = $('.space img');
 	if (!g) return;
-	var W, H, stars = [], flares = [], comets = [], nextC = .6, px = 0, py = 0, tx = 0, ty = 0, energy = 0, last = 0, keys = {}, spec = null;
+	var SRC = D.currentScript && D.currentScript.src || '';
+	var W, H, stars = [], flares = [], comets = [], nextC = .6, px = 0, py = 0, tx = 0, ty = 0, energy = 0, last = 0, rdt = 0, keys = {}, spec = null;
 	R.classList.add('live');
 
 	/* ---------- небо ---------- */
@@ -24,7 +25,7 @@
 	}
 	function hit(s) {
 		var n = performance.now(); if (calm || n - lastHit < 150) return; lastHit = n; hits++; kick = Math.min(1, Math.max(kick, .55 + .45 * (s || 1)));
-		if (comets.length < (touch ? 4 : 8)) comet(hits % 8 === 1); if (hits % 8 === 1 && comets.length < 8) { comet(1); }
+		if (comets.length < (touch ? 6 : 13)) comet(hits % 8 === 1); if (hits % 8 === 1 && comets.length < 13) { comet(1); }
 		for (var i = 0; i < 3; i++) flare(Math.random() * W, Math.random() * H * .8, [195, 45, 265, 320][(hits + i) % 4], .8 + Math.random());
 	}
 	MM.beats = function () { return hits; };
@@ -72,8 +73,8 @@
 			g.fillStyle = q; g.beginPath(); g.arc(s.x, s.y, r, 0, 7); g.fill();
 		}
 		/* кометы: до четырёх сразу, разного цвета и скорости */
-		if (!calm && (nextC -= dt) < 0 && comets.length < 4) {
-			nextC = 1 + Math.random() * 2.4; var dir = Math.random() < .5 ? 1 : -1, cv0 = 190 + Math.random() * 300;
+		if (!calm && (nextC -= dt) < 0 && comets.length < (touch ? 5 : 8)) {
+			nextC = .5 + Math.random() * 1.3; var dir = Math.random() < .5 ? 1 : -1, cv0 = 190 + Math.random() * 300;
 			comets.push({ x: (dir > 0 ? Math.random() * .7 - .1 : .4 + Math.random() * .7) * W, y: -30, vx: dir * cv0, vy: cv0 * (.3 + Math.random() * .35), h: [195, 210, 265, 38][Math.floor(Math.random() * 4)], r: 1.6 + Math.random() * 2, l: .5 + Math.random() * .5 });
 		}
 		for (i = comets.length; i--;) {
@@ -267,7 +268,7 @@
 		for (e = -.4; e <= .4; e += .005) { z = 0; A.forEach(function (x) { for (var i = G.length; i--;) { w = (x[0] - G[i][0] - e) / .012; if (w > -3 && w < 3) z += Math.exp(-w * w) * Math.min(x[1], G[i][1]); } }); z *= Math.exp(-Math.pow(e / .45, 2)); if (z > best) { best = z; e0 = e; } }
 		return e0;
 	}
-	if (window.MM_TEST) { MM.Attack = Attack; }
+	if (window.MM_TEST) { MM.Attack = Attack; MM.dbg = function () { return { clock: clock, aT: aT, sOff: 0, late: late(), heard: heard && heard.list, sc: sc, notes: notes }; }; }
 	var hq = null, ear = null, attack = null, beats = [], fq = null, aT = 0, gT = -1, heard = null, off = 0, offT = 0, lastN = 0;
 	/* время берём из самих треков: сколько бы ни отставала тихая копия, нота ложится на своё место в музыке */
 	function sync(e, x, dt) { if (e.paused) return x; var d = e.currentTime - (x += dt); return Math.abs(d) > .12 ? e.currentTime : x + d * .12; }
@@ -286,17 +287,50 @@
 	}
 
 
+	/* партитура трека: ноты и доли размечены заранее по самой записи, файл notes/ключ.bin.
+	   На каждое событие 4 байта: шаг от прошлого в 2 мс, высота (0 доля, 1 пауза), длительность в 10 мс. Нет файла: слушаем трек на лету, как раньше */
+	var BASE = SRC.replace(/cosmos\.js.*/, 'notes/'), VER = '?v=' + ((SRC.match(/ver=([\d.]+)/) || [])[1] || 1), sKey = null, sc = false, sAt = 0;
+	/* ровные часы: идут по настоящему времени, а положение берут как середину последних замеров плеера, поэтому не дрожат и не отстают на слабом компьютере */
+	var ck = [], ckAt = 0, was = -1, wasT = 0;
+	function steady(a) {
+		var n = performance.now() / 1000, r = a.playbackRate || 1, d = a.currentTime - n * r, m; if (a.currentTime !== was) { was = a.currentTime; wasT = n; } if (a.seeking || n - wasT > .1) { ck = []; return a.currentTime; } /* перемотка или подгрузка: стоим */
+		if (ck.length > 4 && Math.abs(d - ckAt) > .16) { if (++ck.bad > 3) ck = []; } else ck.bad = 0; if (!ck.bad) ck.push(d); if (ck.length > 90) { ck.shift(); ck.bad = 0; }
+		m = ck.slice().sort(function (x, y) { return x - y; }); ckAt = m.length ? m[m.length >> 1] : d; return n * r + ckAt;
+	}
+	function score() {
+		var t = MM.track && MM.track(), k = t && t.k || ''; if (k === sKey) return sc; sKey = k; sc = k ? null : false;
+		if (k) fetch(BASE + k + '.bin' + VER).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) {
+			if (sKey !== k) return; var v = new DataView(b), o = [], x = 0, i, p; if (b.byteLength < 40 || b.byteLength % 4) throw 0;
+			for (i = 0; i < b.byteLength; i += 4) { x += v.getUint16(i, true); p = v.getUint8(i + 2); if (p !== 1) o.push([x / 500, p, v.getUint8(i + 3) / 100]); }
+			sc = { n: o }; MM.jump = 1;
+		}).catch(function () { if (sKey === k) { sc = false; MM.jump = 1; } });
+		return sc;
+	}
+	MM.score = score;
+	function seat(n) { while (!keys[n] && n < 60) n += 12; while (!keys[n] && n > 60) n -= 12; return keys[n] ? n : 0; }
+	function first(a, t) { var l = 0, h = a.length, m; while (l < h) { m = (l + h) >> 1; if (a[m][0] < t) l = m + 1; else h = m; } return l; }
+	function read() {
+		var a = sc.n, e, n, i, dup, last = null;
+		if (sAt < 0) sAt = first(a, clock);
+		for (; sAt < a.length && a[sAt][0] < clock + LEAD + .25; sAt++) {
+			e = a[sAt]; if (!e[1]) { beats.push(e[0]); continue; } n = seat(e[1]); if (!n) continue;
+			for (dup = 0, i = notes.length; i-- && !dup;) { last = notes[i]; if (last.n === n) { if (Math.abs(last.t - e[0]) < .07) dup = 1; else if (last.t + last.d > e[0] - .03) last.d = Math.max(.07, e[0] - .03 - last.t); } }
+			if (dup) continue; notes.push({ n: n, t: e[0], d: e[2] });
+			/* спутник: та же нота через октаву или две, в тот же миг, комета поменьше */
+			if (P.small || notes.length > 44) continue; i = n < 52 ? n - 12 : n + (sAt % 3 ? 12 : 24); if (!keys[i] || i > 100) i = n < 52 ? n + 12 : n - 24; if (keys[i] && !notes.some(function (o) { return o.n === i && Math.abs(o.t - e[0]) < .16; })) notes.push({ n: i, t: e[0], d: Math.min(e[2], .3), z: .72 });
+		}
+	}
 	/* когда музыки нет, клавиатура тихо играет сама: только свет, без звука */
 	var CH = [[45, 52, 57, 60, 64], [41, 48, 53, 57, 60], [48, 55, 60, 64, 67], [43, 50, 55, 59, 62], [45, 52, 57, 60, 64], [38, 45, 50, 53, 57], [40, 47, 52, 56, 59]], SC = [69, 71, 72, 74, 76, 77, 79, 81, 83, 84], mel = 4;
 	function dream() {
 		while (made * 3.2 < clock + LEAD) {
 			var c = CH[made % CH.length], t0 = made * 3.2 + LEAD, lo = P.small ? 12 : 0, i; made++;
-			[0, 1, 2, 3, 4, 3, 2, 1].forEach(function (x, j) { var n = c[x] + (c[x] < 48 ? lo : 0); if (keys[n]) notes.push({ n: n, t: t0 + j * .4, d: j ? .38 : .9 }); });
-			for (i = 0; i < 8; i += 2) if (Math.random() < .8) { mel = Math.max(0, Math.min(9, mel + [-2, -1, 1, 2][Math.floor(rnd(0, 4))])); notes.push({ n: SC[mel] - lo, t: t0 + i * .4, d: rnd(.4, 1.1) }); }
+			[0, 1, 2, 3, 4, 3, 2, 1].forEach(function (x, j) { var n = c[x] + (c[x] < 48 ? lo : 0); if (keys[n]) notes.push({ n: n, t: t0 + j * .4, d: j ? .38 : .9 }); if (n + 12 < 97 && keys[n + 12] && Math.random() < .55) notes.push({ n: n + 12, t: t0 + j * .4 + .2, d: .3 }); });
+			for (i = 0; i < 8; i++) if (Math.random() < .62) { mel = Math.max(0, Math.min(9, mel + [-2, -1, 1, 2][Math.floor(rnd(0, 4))])); notes.push({ n: SC[mel] - lo, t: t0 + i * .4, d: rnd(.4, 1.1) }); }
 		}
 	}
 	/* над текстом ноты почти прозрачные, чтобы заголовок читался */
-	function block(c, k, y0, y1, up) {
+	function block(c, k, y0, y1, up, z) { Z = z || 1;
 		if (k.c < P.tx && y0 < P.ty) {
 			c.save(); c.beginPath(); c.rect(0, 0, P.w, P.ty); c.clip(); P.a = P.small ? .12 : .3; body(c, k, y0, y1, up); c.restore();
 			c.save(); c.beginPath(); c.rect(0, P.ty, P.w, P.h); c.clip(); P.a = 1; body(c, k, y0, y1, up); c.restore();
@@ -318,35 +352,35 @@
 		}
 		x.putImageData(im, 0, 0); return s;
 	}
-	var fire = [];
+	var fire = [], Z = 1;
 	function body(c, k, y0, y1, up) {
 		if (y1 < 0 || y1 - y0 < 1 || !fire.length) return;
-		var w = Math.max(10, k.b ? P.u * .62 : P.u * .78), L = Math.max(y1 - y0, w * 3) * 1.25 + w * 9, hy = up ? y0 : y1, f = .92 + .08 * Math.sin(T * 13 + k.n * 2.1), r = w * 1.7, m = fire[Math.floor(T * 18 + k.n * 5) % fire.length];
+		var w = Math.max(10, k.b ? P.u * .62 : P.u * .78) * Z, L = Math.max(y1 - y0, w * 3) * 1.25 + w * 9, hy = up ? y0 : y1, f = .92 + .08 * Math.sin(T * 13 + k.n * 2.1), r = w * 1.7, m = fire[Math.floor(T * 18 + k.n * 5) % fire.length];
 		c.save(); c.globalCompositeOperation = 'lighter'; glow(k.c, hy, w * 6 * f, w * 6 * f, 36, .5 * P.a);
 		c.globalAlpha = P.a; c.translate(k.c, hy); if (up) c.scale(1, -1); if (k.n % 2) c.scale(-1, 1); c.drawImage(m, -r, -L * HY / FH, r * 2, L); c.restore();
 		c.save(); c.globalCompositeOperation = 'lighter'; glow(k.c, hy, w * 2.1, w * 2.1, 48, P.a); glow(k.c, hy, w * 1.1, w * 1.1, 48, P.a); glow(k.c, hy, w * 4.4 * f, w * .34, 48, .8 * P.a); glow(k.c, hy, w * .34, w * 3.4 * f, 48, .7 * P.a); c.restore(); c.globalAlpha = 1;
 	}
 	function frame(dt) {
 		if (!P) return; if (fire.length < FN) fire.push(flame(fire.length)); var R = P.c.getBoundingClientRect(); P.L = R.left; P.T = R.top; if ((R.bottom < 0 || R.top > H) && !calm) return;
-		var c = P.g, y = P.y, i, k, n, on = MM.audio && !MM.audio.paused && MM.ahead; T += dt; if (!on) clock += dt; mine -= dt; amp *= 1 - 1.6 * dt;
-		if (!!on !== wasOn || MM.jump) { wasOn = !!on; MM.jump = 0; notes.forEach(function (o) { if (o.on && keys[o.n] && !voices[o.n]) keys[o.n].on = 0; }); notes = []; beats = []; ear = heard = null; lastN = offT = 0; beat = { p: 0, t: -1 }; clock = made = 0; aT = on ? MM.audio.currentTime : 0; gT = MM.ghost ? MM.ghost.currentTime : 0; }
-		if (on) { aT = sync(MM.audio, aT, dt); if (MM.quickNow) { if (!heard) heard = Attack(); if (!MM.audio.seeking) { if (!hq) hq = new Float32Array(MM.quickNow.frequencyBinCount); MM.quickNow.getFloatFrequencyData(hq); if (isFinite(hq[9])) heard.feed(hq, MM.quickNow.context.sampleRate / MM.quickNow.fftSize, aT); } } clock = aT - off - late() + .045; }
+		var c = P.g, y = P.y, i, k, n, live = MM.audio && !MM.audio.paused, S = live ? score() : false, on = live && (S || (S === null ? 1 : MM.ahead)); T += dt; if (!on) clock += dt; mine -= dt; amp *= 1 - 1.6 * dt;
+		if (!!on !== wasOn || MM.jump) { wasOn = !!on; MM.jump = 0; notes.forEach(function (o) { if (o.on && keys[o.n] && !voices[o.n]) keys[o.n].on = 0; }); notes = []; beats = []; ear = heard = null; lastN = offT = 0; beat = { p: 0, t: -1 }; clock = made = 0; sAt = -1; ck = []; aT = on ? MM.audio.currentTime : 0; gT = MM.ghost ? MM.ghost.currentTime : 0; }
+		if (on) { aT = S ? steady(MM.audio) : sync(MM.audio, aT, dt); if (MM.quickNow && S === false) { if (!heard) heard = Attack(); if (!MM.audio.seeking) { if (!hq) hq = new Float32Array(MM.quickNow.frequencyBinCount); MM.quickNow.getFloatFrequencyData(hq); if (isFinite(hq[9])) heard.feed(hq, MM.quickNow.context.sampleRate / MM.quickNow.fftSize, aT); } } if (S) { clock = aT - late() + .016; if (!MM.audio.seeking) read(); } else clock = aT - off - late() + .045; }
 		while (beats.length && clock >= beats[0]) { beats.shift(); amp = 1; hit(1); }
-		if (!calm) { if (on) hear(dt); else if (mine <= 0) dream(); else made = Math.max(made, Math.ceil(clock / 3.2)); }
-		for (i = notes.length; i--;) { n = notes[i]; k = keys[n.n]; if (!n.on && clock >= n.t) { n.on = 1; light(n.n, n.hit ? 1.5 : .8); if (n.hit) { amp = 1; hit(1); } } if (n.d && clock >= n.t + n.d) { notes.splice(i, 1); if (!voices[n.n]) k.on = 0; puff(k); } }
-		for (i in keys) { k = keys[i]; if (!calm) { k.v += (k.on - k.v) * Math.min(1, dt * (k.on ? 30 : 6)); if (k.v < .003) k.v = 0; if (k.on) for (n = 0; n < 6; n++) spark(k.c + rnd(-5, 5), y - 2, hue(k), rnd(-30, 30), rnd(-200, -60), rnd(1.4, 3.4)); } }
+		if (!calm) { if (on) { if (S === false) hear(dt); } else if (mine <= 0) dream(); else made = Math.max(made, Math.ceil(clock / 3.2)); }
+		for (i = notes.length; i--;) { n = notes[i]; k = keys[n.n]; if (!n.on && clock >= n.t) { n.on = 1; k.v *= .45; light(n.n, n.hit ? 1.5 : S ? (n.z ? .25 : .5) : .8); if (n.hit) { amp = 1; hit(1); } } if (n.d && clock >= n.t + n.d) { notes.splice(i, 1); if (!voices[n.n] && !notes.some(function (o) { return o.on && o.n === n.n; })) k.on = 0; if (!S || n.d > .45) puff(k); } }
+		for (i in keys) { k = keys[i]; if (!calm) { k.v += (k.on - k.v) * Math.min(1, dt * (k.on ? 30 : 6)); if (k.v < .003) k.v = 0; if (k.on) for (n = 0; n < (S ? 2 : 6); n++) spark(k.c + rnd(-5, 5), y - 2, hue(k), rnd(-30, 30), rnd(-200, -60), rnd(1.4, 3.4)); } }
 		c.setTransform(P.k, 0, 0, P.k, 0, 0); c.clearRect(0, 0, P.w, P.h);
 		if (!P.fall) { P.fall = 1; P.dark = c.createLinearGradient(0, y - 70, 0, y); P.dark.addColorStop(0, 'rgba(1,3,14,0)'); P.dark.addColorStop(1, 'rgba(1,3,16,.72)'); P.line = c.createLinearGradient(0, y - 16, 0, y + 12); P.line.addColorStop(0, 'rgba(60,110,255,0)'); P.line.addColorStop(.5, 'rgba(110,170,255,.75)'); P.line.addColorStop(1, 'rgba(60,110,255,0)'); }
 		c.fillStyle = P.dark; c.fillRect(0, y - 70, P.w, 70);
 		c.strokeStyle = 'rgba(150,175,230,.14)'; c.lineWidth = 1; for (i in keys) if (i % 12 === 0) { c.beginPath(); c.moveTo(keys[i].x, y - 60); c.lineTo(keys[i].x, y); c.stroke(); }
 		c.drawImage(base, 0, y, P.w, P.kh + 14); c.globalCompositeOperation = 'lighter';
-		for (i in keys) { k = keys[i]; if (k.v < .02) continue; var h = hue(k), q = c.createLinearGradient(0, y, 0, y + k.h); q.addColorStop(0, 'rgba(255,255,255,' + k.v + ')'); q.addColorStop(.3, hsl(h, 100, 72, k.v * .95)); q.addColorStop(1, hsl(h - 8, 100, 48, k.v * .55)); c.fillStyle = q; c.fillRect(k.x + 1, y, k.w - 2, k.h); glow(k.c, y + P.kh * .2, P.u * (P.small ? 6 : 15), P.kh * 1.9, h, k.v * .55); glow(k.c, y, P.u * 4, P.u * 4, h, k.v); }
+		for (i in keys) { k = keys[i]; if (k.v < .02) continue; var h = hue(k), q = c.createLinearGradient(0, y, 0, y + k.h); q.addColorStop(0, 'rgba(255,255,255,' + k.v + ')'); q.addColorStop(.3, hsl(h, 100, 72, k.v * .95)); q.addColorStop(1, hsl(h - 8, 100, 48, k.v * .55)); c.fillStyle = q; c.fillRect(k.x + 1, y, k.w - 2, k.h); glow(k.c, y + P.kh * .2, P.u * (P.small ? 6 : 15), P.kh * 1.9, h, k.v * (S ? .3 : .55)); glow(k.c, y, P.u * 4, P.u * 4, h, k.v); }
 		for (i = 0; i < 44; i++) { var s = .5 + .5 * Math.sin(T * (.5 + i % 5 * .13) + i * 2.4); glow(((i / 44 + T * .006 * (i % 3 - 1) + 2) % 1) * P.w, y - 4 - s * 8, P.w / 9, 34 + s * (58 + amp * 50), 222, .2 + s * .16); }
 		c.fillStyle = P.line; c.fillRect(0, y - 16, P.w, 28); c.fillStyle = '#F2F8FF'; c.fillRect(0, y - 1.5, P.w, 3); c.globalCompositeOperation = 'source-over';
-		var sp = y / LEAD; notes.forEach(function (o) { var y1 = y - (o.t - clock) * sp; block(c, keys[o.n], o.d ? y1 - o.d * sp * .94 : -10, Math.min(y1, y)); if (!calm && y1 > 0 && y1 < y && Math.random() < dt * 34) (function (z) { spark(keys[o.n].c + rnd(-1, 1) * (4 + z * .13), y1 - z, rnd(36, 50), rnd(-14, 14), rnd(-40, 30), rnd(.5, 1.5)); })(rnd(10, 170)); });
+		var sp = y / LEAD; notes.forEach(function (o) { var y1 = y - (o.t - clock) * sp; block(c, keys[o.n], o.d ? y1 - o.d * sp * .94 : -10, Math.min(y1, y), 0, o.z); if (!calm && y1 > 0 && y1 < y && Math.random() < dt * (S ? 18 : 34)) (function (z) { spark(keys[o.n].c + rnd(-1, 1) * (4 + z * .13), y1 - z, rnd(36, 50), rnd(-14, 14), rnd(-40, 30), rnd(.5, 1.5)); })(rnd(10, 170)); });
 		for (i = rise.length; i--;) { n = rise[i]; k = keys[n.n]; if (!k) { rise.splice(i, 1); continue; } if (voices[n.n] && n.live) n.h += dt * 190; else { n.live = 0; n.o += dt * 250; } if (n.o > y) { rise.splice(i, 1); continue; } block(c, k, y - n.o - n.h, y - n.o, 1); if (!calm && Math.random() < dt * 20) spark(k.c + rnd(-4, 4), y - n.o - n.h, hue(k), rnd(-24, 24), rnd(20, 90), rnd(.5, 1.3)); }
 		c.globalCompositeOperation = 'lighter';
-		for (i in keys) { k = keys[i]; if (k.v < .02) continue; glow(k.c, y, 190, 10, 46, k.v); glow(k.c, y, 10, 150, 46, k.v * .9); glow(k.c, y, 54, 54, 46, k.v); }
+		for (i in keys) { k = keys[i]; if (k.v < .02) continue; glow(k.c, y, S ? 120 : 190, 10, 46, k.v * (S ? .6 : 1)); glow(k.c, y, 10, 150, 46, k.v * .9); glow(k.c, y, 54, 54, 46, k.v); }
 		for (i = dust.length; i--;) {
 			var d = dust[i]; d.t += dt; var f = d.t / d.l; if (f >= 1) { dust[i] = dust[dust.length - 1]; dust.pop(); continue; }
 			d.vx += (Math.sin(d.y * .021 + T * 1.7) * 125 + Math.sin(d.y * .055 - T * 2.3 + d.s * .25) * 80) * dt; d.vx *= 1 - 1.4 * dt; d.vy *= 1 - .5 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
@@ -423,7 +457,7 @@
 
 	function page() { if (!P) piano(); orbit(); reveal(); nebula(); }
 	function loop(now) {
-		var dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
+		var dt = Math.min(.05, rdt = (now - last) / 1000 || 0); last = now;
 		px += (tx - px) * .05; py += (ty - py) * .05;
 		listen(now); draw(dt, now); nebula(); spin(dt); frame(dt); requestAnimationFrame(loop);
 	}
