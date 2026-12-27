@@ -93,13 +93,17 @@
 	}, true);
 	byHash(); document.addEventListener('mm:page', byHash);
 	var cin = null;
-	function shut() { if (!cin) return; var c = cin; cin = null; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); c.o.remove(); document.documentElement.classList.remove('film'); if (c.b.isConnected) c.b.focus(); }
+	function shut() { if (!cin) return; var c = cin; cin = null; if (c.f._m) removeEventListener('message', c.f._m); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); c.o.remove(); document.documentElement.classList.remove('film'); if (c.b.isConnected) c.b.focus(); }
 	function cinema(b) {
 		if (cin) return; audio.pause(); var o = document.createElement('div'), f = document.createElement('iframe'), x = document.createElement('button'), en = document.documentElement.lang === 'en', pl = placeOf(b), rt = b.dataset.rt, vk = (b.dataset.vk || '').split('_');
 		o.className = 'cinema'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', b.getAttribute('aria-label') || ''); x.type = 'button'; x.className = 'shut'; x.setAttribute('aria-label', en ? 'Close video' : 'Закрыть видео'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#FFE7A0" stroke-width="2.600" stroke-linecap="round"/></svg>'; x.onclick = shut;
 		f.src = pl === 'rt' ? 'https://rutube.ru/play/embed/' + rt + '/?autoplay=1' : pl === 'vk' ? 'https://vkvideo.ru/video_ext.php?oid=' + vk[0] + '&id=' + vk[1] + '&hd=2&autoplay=1' : 'https://www.youtube.com/embed/' + b.dataset.id + '?autoplay=1&rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label') || '';
-		if (pl === 'rt') f.onload = function () { setTimeout(function () { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); }, 600); };
-		o.appendChild(f); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('film'); cin = { o: o, b: b }; x.focus();
+		if (pl === 'rt') { /* Рутюб: «играть» просим, когда плеер готов, и повторяем, пока не заиграет */
+			var tr = 0, ok = false, ask = function () { if (!ok && tr++ < 8 && f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); };
+			f._m = function (e) { if (e.source !== f.contentWindow) return; var d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; } if (!d) return; if (d.type === 'player:changeState' && d.data && (d.data.isPlaying || d.data.state === 'playing')) ok = true; else if (d.type === 'player:canPlay') { ask(); setTimeout(ask, 700); setTimeout(ask, 2000); } };
+			addEventListener('message', f._m); f.onload = function () { setTimeout(ask, 600); };
+		}
+		o.appendChild(f); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('film'); cin = { o: o, b: b, f: f }; x.focus();
 		var go = o.requestFullscreen || o.webkitRequestFullscreen; if (go) { try { var r = go.call(o, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () { }); } catch (e) { } }
 	}
 	['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (cin && !(document.fullscreenElement || document.webkitFullscreenElement)) shut(); }); });
