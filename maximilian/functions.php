@@ -3,6 +3,7 @@ if (!defined('ABSPATH')) exit;
 require get_template_directory() . '/lang.php';
 require get_template_directory() . '/stream.php';
 require get_template_directory() . '/update.php';
+require get_template_directory() . '/video.php';
 
 /* ---------- Основа ---------- */
 add_action('after_setup_theme', function () {
@@ -122,9 +123,6 @@ function mm_orbit($all, $demo = false) { ?>
 function mm_card($a, $demo = false) {
 	return '<a class="card" href="' . esc_url($demo ? add_query_arg('demo', 1, $a['url']) : $a['url']) . '">' . mm_cover($a) . '<b>' . esc_html($a['name']) . '</b><small>' . esc_html($a['year']) . '</small></a>';
 }
-function mm_yt($id, $title = '') {
-	return '<button type="button" class="yt" data-id="' . esc_attr($id) . '" aria-label="' . esc_attr(mm_t('Смотреть видео', 'Watch video') . ($title ? ': ' . $title : '')) . '"><img loading="lazy" src="https://i.ytimg.com/vi/' . esc_attr($id) . '/hqdefault.jpg" alt=""></button>';
-}
 
 /* ---------- Содержимое обычных страниц ---------- */
 add_action('init', function () {
@@ -194,7 +192,7 @@ function mm_links($list) {
 		$p = strpos($slug, 'http') === 0 ? null : get_page_by_path($slug);
 		if (strpos($slug, 'http') !== 0 && (!$p || $p->post_status !== 'publish')) continue;
 		$cur = $p && get_queried_object_id() === $p->ID ? ' aria-current="page"' : '';
-		echo '<li class="s-' . esc_attr(preg_replace('~\W+~', '-', $slug)) . '"><a href="' . esc_url($p ? get_permalink($p) : $slug) . '"' . $cur . '><span class="g3">' . esc_html($label) . '</span></a></li>';
+		echo '<li class="s-' . esc_attr(preg_replace('~\W+~', '-', $slug)) . '"><a href="' . esc_url($p ? get_permalink($p) : $slug) . '"' . $cur . '><span class="g3">' . esc_html($label) . '</span></a>' . ($slug === 'video' ? mm_video_sub(get_permalink($p)) : '') . '</li>';
 	}
 }
 function mm_menu() {
@@ -213,15 +211,17 @@ function mm_foot($c = '') { ?>
 </div></footer>
 <?php }
 /* ---------- Значки в шапке ---------- */
-function mm_social() {
-	$x = array(
+function mm_social_list() {
+	return array(
 		array('vk', 'https://vk.com/maximilianatlantis', mm_t('ВКонтакте', 'VK'), 'M6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92Z'),
 		array('rt', 'https://rutube.ru/channel/25916807/', 'Rutube', 'M4.5 5.5h9.6c2.3 0 3.8 1.5 3.8 3.9v1.2c0 1.900-.9 3.200-2.400 3.700l3 4.700h-3.900l-2.700-4.400H7.900V19H4.500zM7.900 8.500v3.200h5.700c.6 0 .9-.3.900-.9V9.400c0-.6-.3-.9-.9-.9zM20.300 3.200a1.700 1.700 0 1 1 0 3.400 1.700 1.700 0 0 1 0-3.400z'),
 		array('vkv', 'https://vkvideo.ru/@maximilianmusic', mm_t('VK Видео', 'VK Video'), 'M7.200 3.500h9.600c3.400 0 5.200 1.800 5.200 5.200v6.600c0 3.400-1.800 5.200-5.200 5.200H7.200C3.800 20.500 2 18.700 2 15.300V8.700c0-3.400 1.800-5.200 5.200-5.200zM9.700 8.100v7.800c0 .5.500.8.900.5l6-3.900c.4-.3.4-.8 0-1.100l-6-3.800c-.4-.3-.9 0-.9.500z'),
 		array('ytb', 'https://www.youtube.com/user/maximilianmusic/videos', 'YouTube', 'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'),
 	);
+}
+function mm_social() {
 	$h = '<div class="social">';
-	foreach ($x as $s) $h .= '<a class="' . $s[0] . '" href="' . esc_url($s[1]) . '" aria-label="' . esc_attr($s[2]) . '" title="' . esc_attr($s[2]) . '"><svg aria-hidden="true" viewBox="' . ($s[0] === 'vk' ? '3 4 18 17' : '0 0 24 24') . '"><path fill="currentColor" d="' . $s[3] . '"/></svg></a>';
+	foreach (mm_social_list() as $s) $h .= '<a class="' . $s[0] . '" href="' . esc_url($s[1]) . '" aria-label="' . esc_attr($s[2]) . '" title="' . esc_attr($s[2]) . '"><svg aria-hidden="true" viewBox="' . ($s[0] === 'vk' ? '3 4 18 17' : '0 0 24 24') . '"><path fill="currentColor" d="' . $s[3] . '"/></svg></a>';
 	return $h . '</div>';
 }
 add_filter('body_class', function ($c) { if (is_page()) $c[] = 's-' . get_post_field('post_name', get_queried_object_id()); return $c; });

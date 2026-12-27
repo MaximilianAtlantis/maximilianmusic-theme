@@ -76,13 +76,29 @@
 		if (HOT && HOT.cv === big && isFinite(audio.duration)) { at.textContent = fmt(HOT.f * audio.duration); at.style.left = HOT.f * 100 + '%'; at.classList.add('on'); } else at.classList.remove('on'); if (HOT || was) draw();
 	});
 	/* видео с YouTube и Rutube открываются сразу на весь экран; выход: Esc, «Назад» телефона или крестик */
+	/* площадка: Рутюб, YouTube или ВК Видео; выбор запоминается, по-русски сначала Рутюб */
+	var PL = { rutube: 'rt', youtube: 'yt', vk: 'vk' }, KP = 'mm-place', PK = '';
+	function keep(k) { PK = k; try { localStorage.setItem(KP, k); } catch (e) {} }
+	function has(b, k) { return !!b.dataset[k === 'yt' ? 'id' : k]; }
+	function place() { var v; try { v = localStorage.getItem(KP); } catch (e) {} v = v || PK; return v === 'rt' || v === 'yt' || v === 'vk' ? v : document.documentElement.lang === 'en' ? 'yt' : 'rt'; }
+	function placeOf(b) { var k = place(); return has(b, k) ? k : ['rt', 'vk', 'yt'].filter(function (x) { return has(b, x); })[0]; }
+	function films(k) {
+		var g = $('.places'); if (k) keep(k); if (!g) return; k = place(); $$('[data-place]', g).forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.place === k); });
+		$$('.films').forEach(function (s) { var n = 0; $$('.film', s).forEach(function (f) { var ok = has($('.yt', f), k); f.hidden = !ok; if (ok) n++; }); s.hidden = !n; });
+	}
+	function byHash() { films(PL[location.hash.slice(1)]); }
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest('[data-place],[data-go]'); if (!b) return; var k = b.dataset.place || b.dataset.go; if (b.dataset.go && !$('.places')) return keep(k);
+		e.preventDefault(); films(k); for (var h in PL) if (PL[h] === k) history.replaceState(history.state, '', '#' + h); if (b.dataset.go) { b.blur(); $('#mnav').classList.remove('open'); $('.burger').setAttribute('aria-expanded', false); scrollTo({ top: 0, behavior: 'smooth' }); }
+	}, true);
+	byHash(); document.addEventListener('mm:page', byHash);
 	var cin = null;
 	function shut() { if (!cin) return; var c = cin; cin = null; if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); c.o.remove(); document.documentElement.classList.remove('film'); if (c.b.isConnected) c.b.focus(); }
 	function cinema(b) {
-		if (cin) return; audio.pause(); var o = document.createElement('div'), f = document.createElement('iframe'), x = document.createElement('button'), en = document.documentElement.lang === 'en', rt = b.dataset.rt;
+		if (cin) return; audio.pause(); var o = document.createElement('div'), f = document.createElement('iframe'), x = document.createElement('button'), en = document.documentElement.lang === 'en', pl = placeOf(b), rt = b.dataset.rt, vk = (b.dataset.vk || '').split('_');
 		o.className = 'cinema'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', b.getAttribute('aria-label') || ''); x.type = 'button'; x.className = 'shut'; x.setAttribute('aria-label', en ? 'Close video' : 'Закрыть видео'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#FFE7A0" stroke-width="2.600" stroke-linecap="round"/></svg>'; x.onclick = shut;
-		f.src = rt ? 'https://rutube.ru/play/embed/' + rt + '/?autoplay=1' : 'https://www.youtube.com/embed/' + b.dataset.id + '?autoplay=1&rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label') || '';
-		if (rt) f.onload = function () { setTimeout(function () { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); }, 600); };
+		f.src = pl === 'rt' ? 'https://rutube.ru/play/embed/' + rt + '/?autoplay=1' : pl === 'vk' ? 'https://vkvideo.ru/video_ext.php?oid=' + vk[0] + '&id=' + vk[1] + '&hd=2&autoplay=1' : 'https://www.youtube.com/embed/' + b.dataset.id + '?autoplay=1&rel=0&playsinline=1'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = b.getAttribute('aria-label') || '';
+		if (pl === 'rt') f.onload = function () { setTimeout(function () { if (f.contentWindow) f.contentWindow.postMessage(JSON.stringify({ type: 'player:play', data: {} }), 'https://rutube.ru'); }, 600); };
 		o.appendChild(f); o.appendChild(x); document.body.appendChild(o); document.documentElement.classList.add('film'); cin = { o: o, b: b }; x.focus();
 		var go = o.requestFullscreen || o.webkitRequestFullscreen; if (go) { try { var r = go.call(o, { navigationUI: 'hide' }); if (r && r.catch) r.catch(function () { }); } catch (e) { } }
 	}

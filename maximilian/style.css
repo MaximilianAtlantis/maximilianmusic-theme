@@ -1,7 +1,7 @@
 /*
 Theme Name: Maximilian
 Description: Чистая тема сайта Maximilian Music: альбомы, плеер, видео, гостевая.
-Version: 1.34.1
+Version: 1.35.0
 Requires at least: 6.4
 Requires PHP: 7.4
 Text Domain: maximilian
@@ -280,7 +280,7 @@ html[lang=ru] .mode [data-tone=piano] .g3:first-letter,html[lang=ru] .mode [data
 @media(min-width:861px){.intro{width:min(1640px,96vw);max-width:none;position:relative;left:50%;transform:translateX(-50%)}}
 /* ---------- кнопка «Звуки» и её кнопки ---------- */
 .dock .piano{left:14px;justify-content:flex-end;align-items:flex-end;gap:10px}
-.dock .piano .mode{visibility:hidden;flex-wrap:wrap;justify-content:flex-end;transform:translateX(24px);transition:opacity .25s,transform .25s,visibility .25s}
+.dock .piano .mode{visibility:hidden;flex-wrap:wrap;justify-content:flex-end;transform:translateY(14px);transition:opacity .25s,transform .25s,visibility .25s}
 .dock .piano .mode button{min-height:48px;padding:0 17px;font-size:24px}.mode button:nth-child(4){--p:30% 80%}.mode button:nth-child(5){--p:70% 30%}.mode button:nth-child(6){--p:20% 50%}.mode button:nth-child(7){--p:92% 24%}.mode button:nth-child(8){--p:58% 88%}
 .sounds{flex:none;pointer-events:auto;display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 17px;border:3px solid transparent;border-radius:12px;cursor:pointer;font:400 24px/1 Rubens,serif;letter-spacing:.07em;font-kerning:none;background:linear-gradient(180deg,rgba(170,205,255,.22),transparent 45%) padding-box,linear-gradient(#0A1242,#060A2B) padding-box,conic-gradient(from 40deg,#fff6c9,#d99a2b,#7a4a0c,#f7d57a,#fffbe0,#c98a20,#6b3f08,#f0c25c,#fff6c9) border-box;box-shadow:0 0 0 1px #3d2303,0 5px 16px rgba(0,2,20,.65);transition:transform .15s,box-shadow .2s}
 .sounds:hover,.sounds:focus-visible,.sounds[aria-expanded=true]{transform:translateY(-2px);box-shadow:0 0 0 1px #3d2303,0 0 24px rgba(255,196,84,.8)}
@@ -300,3 +300,12 @@ html[lang=ru] .mode [data-tone=piano] .g3:first-letter,html[lang=ru] .mode [data
 /* видео на весь экран */
 .cinema{position:fixed;inset:0;z-index:2147482000;background:#000}.cinema iframe{position:absolute;inset:0;width:100%;height:100%;border:0}html.film{overflow:hidden}
 .cinema .shut{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;width:52px;height:52px;padding:12px;border:2px solid #E9B84C;border-radius:50%;background:rgba(6,10,43,.82);cursor:pointer;opacity:.75}.cinema .shut:hover,.cinema .shut:focus-visible{opacity:1;box-shadow:0 0 18px rgba(255,196,84,.8)}
+/* ---------- видео: Рутюб, YouTube, ВК Видео ---------- */
+.pi{flex:none;display:inline-grid;place-items:center;width:1.32em;height:1.32em;border-radius:50%;border:2px solid #E9B84C;background:radial-gradient(circle at 35% 28%,var(--c1),var(--c2));color:#fff;font-style:normal}.pi svg{width:62%;height:62%;display:block}.pi.ytb{--c1:#ff4b3e;--c2:#8d0a0a}.pi.rt{--c1:#33406e;--c2:#0a1030}.pi.vkv{--c1:#c04bff;--c2:#2b2fd0}
+.places{margin:0 0 34px;gap:16px}.places button{display:inline-flex;align-items:center;gap:14px;min-height:74px;padding:0 30px;font-size:36px}
+.films{margin:0 0 44px}.films[hidden],.film[hidden]{display:none}.films h2{margin:0 0 16px}.film p{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:9px 4px 0;line-height:1.15}.film b,.sub .g3{font-weight:400}
+.film b{font-family:Rubens,serif;font-size:25px;letter-spacing:.04em;font-kerning:none;color:#FFE7A0;text-shadow:0 1px 0 #6B3F08,0 2px 3px #000}.film i{flex:none;font-family:Rubens,serif;font-style:normal;font-size:20px;color:#FFD869;opacity:.8}
+.film .yt{transition:transform .2s,box-shadow .2s}.film .yt:hover,.film .yt:focus-visible{transform:translateY(-3px);box-shadow:0 0 0 2px #E9B84C,0 0 26px rgba(255,196,84,.55)}
+.top{z-index:20}.menu .sub{list-style:none;margin:0;padding:0}
+@media(min-width:861px){.menu li{position:relative}.menu .sub{position:absolute;z-index:30;top:100%;left:50%;width:max(100%,232px);padding-top:10px;opacity:0;visibility:hidden;transform:translate(-50%,-8px);transition:opacity .2s,transform .2s,visibility .2s}.menu li:hover>.sub,.menu li:focus-within>.sub{opacity:1;visibility:visible;transform:translate(-50%,0)}.menu .sub li{margin:0 0 8px}.menu .sub a{display:flex;align-items:center;justify-content:flex-start;gap:12px;height:60px;padding:0 16px;font-size:28px;letter-spacing:.06em!important;box-shadow:0 0 0 1px #3d2303,0 8px 24px rgba(0,2,20,.85)}}
+@media(max-width:860px){/* на телефоне те же кнопки стоят сверху на самой странице */.menu .sub{display:none}.places{display:grid;grid-template-columns:1fr;gap:10px}.places button{width:100%;min-height:62px;justify-content:center;font-size:29px}}
