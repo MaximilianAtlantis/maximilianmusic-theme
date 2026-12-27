@@ -4,6 +4,7 @@ require get_template_directory() . '/lang.php';
 require get_template_directory() . '/stream.php';
 require get_template_directory() . '/update.php';
 require get_template_directory() . '/video.php';
+require get_template_directory() . '/seo.php';
 
 /* ---------- Основа ---------- */
 add_action('after_setup_theme', function () {
